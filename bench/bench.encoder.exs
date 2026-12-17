@@ -4,7 +4,8 @@ bench_options = [
   inputs: %{
     "simple document" => :simple,
     "deeply nested elements " => :nested,
-    "long content element" => :long_content
+    "long content element" => :long_content,
+    "content to escape" => :escaping
   }
 ]
 
@@ -27,9 +28,25 @@ defmodule Bench.Sassone.Builder do
   end
 
   def build(:nested) do
-    element("element", [], [characters("content") | Enum.reduce(1000..1//-1, [], fn index, acc ->
-      [element("element.#{index}", [], acc)]
-    end)])
+    element("element", [], [
+      characters("content")
+      | Enum.reduce(1000..1//-1, [], fn index, acc ->
+          [element("element.#{index}", [], acc)]
+        end)
+    ])
+  end
+
+  @string_to_escape String.duplicate(~s(if a < b && c > d then "e" ), 1000)
+
+  def build(:escaping) do
+    element("root", [], [
+      element("text", [], [characters(@string_to_escape)]),
+      element(
+        "attributes",
+        [],
+        Enum.map(1..100, &element("item", [{nil, "q", ~s(a < b & "#{&1}")}], []))
+      )
+    ])
   end
 
   # Make them available in compile time.
@@ -89,6 +106,15 @@ defmodule Bench.XMLBuilder.Builder do
         element("long-string", [], @long_string)
       ]
     )
+  end
+
+  @string_to_escape String.duplicate(~s(if a < b && c > d then "e" ), 1000)
+
+  def build(:escaping) do
+    document("root", [], [
+      element("text", [], @string_to_escape),
+      element("attributes", [], Enum.map(1..100, &element("item", [q: ~s(a < b & "#{&1}")], [])))
+    ])
   end
 end
 

@@ -90,7 +90,7 @@ defmodule Sassone.Partial do
   as the third argument instead of the previous accumulated state.
 
   i.e.
-  `Sassone.Partial.parse(partial, binary, new_state) # coninue previous partial with a new state`
+  `Sassone.Partial.parse(partial, binary, new_state) # continue previous partial with a new state`
 
   This function can return in 3 ways:
 

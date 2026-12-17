@@ -450,10 +450,19 @@ defmodule Sassone do
   defp attributes([]), do: []
 
   defp attributes([{nil, name, value} | attributes]),
-    do: [?\s, name, ?=, ?", escape(value, 0, value), ?" | attributes(attributes)]
+    do: [?\s, name, ?=, ?", escape(value, value, 0, 0), ?" | attributes(attributes)]
 
   defp attributes([{namespace, name, value} | attributes]),
-    do: [?\s, namespace, ?:, name, ?=, ?", escape(value, 0, value), ?" | attributes(attributes)]
+    do: [
+      ?\s,
+      namespace,
+      ?:,
+      name,
+      ?=,
+      ?",
+      escape(value, value, 0, 0),
+      ?" | attributes(attributes)
+    ]
 
   defp content([]), do: []
 
@@ -488,18 +497,30 @@ defmodule Sassone do
   defp end_tag(nil, tag_name, _other), do: [?<, ?/, tag_name, ?>]
   defp end_tag(ns, tag_name, _other), do: [?<, ?/, ns, ?:, tag_name, ?>]
 
-  defp characters(characters), do: escape(characters, 0, characters)
+  defp characters(characters), do: escape(characters, characters, 0, 0)
 
-  escapes = [{?<, ~c"&lt;"}, {?>, ~c"&gt;"}, {?&, ~c"&amp;"}, {?", ~c"&quot;"}, {?', ~c"&apos;"}]
+  escapes = [{?<, "&lt;"}, {?>, "&gt;"}, {?&, "&amp;"}, {?", "&quot;"}, {?', "&apos;"}]
 
   for {match, insert} <- escapes do
-    defp escape(<<unquote(match), rest::bits>>, len, original),
-      do: [binary_part(original, 0, len), unquote(insert) | escape(rest, 0, rest)]
+    defp escape(<<unquote(match), rest::bits>>, original, start, len) do
+      [
+        binary_part(original, start, len),
+        unquote(insert) | escape(rest, original, start + len + 1, 0)
+      ]
+    end
   end
 
-  defp escape(<<>>, _len, original), do: original
+  defp escape(<<>>, original, 0, _len) do
+    original
+  end
 
-  defp escape(<<_, rest::bits>>, len, original), do: escape(rest, len + 1, original)
+  defp escape(<<>>, original, start, len) do
+    binary_part(original, start, len)
+  end
+
+  defp escape(<<_, rest::bits>>, original, start, len) do
+    escape(rest, original, start, len + 1)
+  end
 
   defp cdata(characters) do
     sections = [characters] |> IO.iodata_to_binary() |> :binary.split("]]>", [:global])

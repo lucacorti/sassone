@@ -898,7 +898,7 @@ defmodule Sassone.Parser.Generator do
            ) do
         lookahead(buffer, @streaming) do
           ^open_quote <> rest ->
-            att_value = [acc | binary_part(original, pos, len)] |> IO.iodata_to_binary()
+            att_value = text_value(acc, original, pos, len)
             attributes = [{ns, att_name, att_value} | attributes]
 
             sattribute(rest, more?, original, pos + len + 1, state, attributes)
@@ -1537,7 +1537,7 @@ defmodule Sassone.Parser.Generator do
           char <> rest when is_ascii(char) ->
             case char do
               ?< ->
-                chars = IO.iodata_to_binary([acc | binary_part(original, pos, len)])
+                chars = text_value(acc, original, pos, len)
                 pos = pos + len + 1
 
                 with {:cont, state} <- emit(:characters, chars, state, {original, pos - 1}) do
@@ -1573,12 +1573,13 @@ defmodule Sassone.Parser.Generator do
             %{character_data_max_length: max_length} = state
 
             if max_length != :infinity and len >= max_length do
-              chars = IO.iodata_to_binary([acc | binary_part(original, pos, len)])
+              chars = text_value(acc, original, pos, len)
               pos = pos + len
 
               with {:cont, state} <- emit(:characters, chars, state, {original, pos}) do
                 {original, pos} = maybe_trim(true, original, pos)
-                chardata(<<>>, true, original, pos, state, <<>>, 0)
+                # Empty, but a match context, unlike `<<>>`.
+                chardata(buffer, true, original, pos, state, <<>>, 0)
               end
             else
               halt!(chardata("", more?, original, pos, state, acc, len))
@@ -2168,6 +2169,13 @@ defmodule Sassone.Parser.Generator do
       else
         defp maybe_trim(_, binary, pos), do: {binary, pos}
       end
+
+      # A slice of up to 64 bytes is already a copy, which IO.iodata_to_binary/1 would copy again.
+      defp text_value(<<>>, original, pos, len) when len <= 64,
+        do: binary_part(original, pos, len)
+
+      defp text_value(acc, original, pos, len),
+        do: IO.iodata_to_binary([acc | binary_part(original, pos, len)])
 
       defp emit(event, data, %State{} = state, on_halt) do
         case state.handler.handle_event(event, data, state.user_state) do

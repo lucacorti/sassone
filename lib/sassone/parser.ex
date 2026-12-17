@@ -51,7 +51,7 @@ defmodule Sassone.Parser do
   @doc """
   Parses the digits of a numeric character reference into a code point.
   `base` is `10` for `&#...;` or `16` for `&#x...;`. Returns `{:ok, codepoint}`
-  for a valid XML character, or `{:error, reason}` (a `Saxy.ParseError` reason)
+  for a valid XML character, or `{:error, reason}` (a `Sassone.ParseError` reason)
   when there are too many digits or the code point is not a valid XML `Char`.
   """
   def parse_char_ref(digits, base) do

@@ -1,5 +1,10 @@
 # Changelog
 
+# 1.0.3 - 2026-12-17
+
+* Sync with saxy 1.7.1
+* Update dependencies
+
 ## 1.0.2 - 2026-11-03
 
 * Sync with saxy 1.7.0
